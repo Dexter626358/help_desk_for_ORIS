@@ -55,6 +55,7 @@ check "/services/journal-site" 200
 check "/services/eng-metadata" 200
 check "/services/archive-by-sender" 200
 check "/services/issue-supp-images" 200
+check "/services/future-issue-update" 200
 check "/services/sandbox-journal-setup" 200
 check "/services/xml-editor/" 200
 

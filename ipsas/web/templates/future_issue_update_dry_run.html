@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import breadcrumbs %}
+
+{% block title %}Предпросмотр обновления выпуска — IPSAS{% endblock %}
+{% block topbar %}Работа с выпуском{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=1" />
+{% endblock %}
+
+{% block content %}
+{{ breadcrumbs([
+  {'label': 'Сервисы', 'url': url_for('main.dashboard')},
+  {'label': 'Обновление будущего выпуска', 'url': url_for('future_issue_update.upload_page')},
+  {'label': 'Сопоставление', 'url': url_for('future_issue_update.review_page', session_id=session_id)},
+  {'label': 'Предпросмотр'}
+]) }}
+
+{% if ok %}
+<div class="alert alert-success">Обновление выполнено.</div>
+{% endif %}
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<div class="card">
+  <h1 class="page-title">Предпросмотр изменений</h1>
+  <p class="page-lead">{{ summary }}</p>
+  <div class="fiu-toolbar-actions">
+    <a class="btn btn-secondary" href="{{ url_for('future_issue_update.review_page', session_id=session_id) }}">К сопоставлению</a>
+    {% if can_apply and platform_apply_enabled and not manifest.applied %}
+    <form method="post"
+          action="{{ url_for('future_issue_update.apply', session_id=session_id) }}"
+          data-loading-form>
+      {{ csrf_field() }}
+      <button type="submit"
+              class="btn btn-primary"
+              data-submit-btn
+              data-loading-text="Запускаю отправку…"
+              data-confirm="Отправить подтверждённые изменения на платформу?">
+        Обновить на платформе · {{ stats.will_update }}
+      </button>
+    </form>
+    {% elif not platform_apply_enabled %}
+    <span class="btn btn-secondary is-disabled" aria-disabled="true">Запись выключена</span>
+    {% elif manifest.applied %}
+    <span class="btn btn-secondary is-disabled" aria-disabled="true">Уже обновлено</span>
+    {% else %}
+    <span class="btn btn-secondary is-disabled" aria-disabled="true">Нечего обновлять</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if plan_warnings %}
+<section class="card">
+  <h2>Предупреждения</h2>
+  <ul>
+    {% for w in plan_warnings %}
+    <li>{{ w }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% for plan in article_plans %}
+  {% if plan.changes %}
+  <section class="card fiu-plan-card">
+    <h2>XML № {{ plan.xml_index }}{% if plan.platform_article_id %} → ID {{ plan.platform_article_id }}{% endif %}</h2>
+    {% if plan.warnings %}
+    <ul class="fiu-plan-warnings">
+      {% for w in plan.warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <table class="fiu-table">
+      <thead>
+        <tr><th>Поле</th><th>Было</th><th>Станет</th><th>Действие</th></tr>
+      </thead>
+      <tbody>
+        {% for ch in plan.changes if ch.enabled and ch.action.value == 'update' %}
+        <tr>
+          <td>{{ ch.label }}</td>
+          <td class="mono">{{ (ch.old or '—')[:240] }}</td>
+          <td class="mono">{{ (ch.new or '—')[:240] }}</td>
+          <td>{{ action_labels.get(ch.action.value, ch.action.value) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">Нет включённых изменений (статья не подтверждена или значения совпадают).</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+{% endfor %}
+
+{% if planned_requests %}
+<section class="card">
+  <h2>Планируемые запросы</h2>
+  <ul class="fiu-requests">
+    {% for req in planned_requests %}
+    <li>
+      <span class="mono">{{ req.method }} {{ req.url_template }}</span>
+      · {{ req.purpose }}
+      {% if req.fields %} · поля: {{ req.fields | join(', ') }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('[data-confirm]').forEach((btn) => {
+  btn.addEventListener('click', (ev) => {
+    const msg = btn.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) {
+      ev.preventDefault();
+    }
+  });
+});
+</script>
+{% endblock %}

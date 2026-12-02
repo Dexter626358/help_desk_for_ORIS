@@ -106,6 +106,18 @@
       </div>
     </a>
 
+    <a class="action-card" href="{{ url_for('future_issue_update.upload_page') }}">
+      <div class="action-card-head">
+        <span class="action-card-ico" aria-hidden="true">{{ icon('file-plus', 20) }}</span>
+      </div>
+      <h3>Будущий выпуск из XML</h3>
+      <p class="action-card-desc">Сопоставить статьи ZIP редакции с будущим выпуском и обновить метаданные</p>
+      <div class="action-card-foot">
+        <p class="action-card-io">issueToc + ZIP (XML+PDF) → обновление статей</p>
+        <span class="action-card-cta">Открыть →</span>
+      </div>
+    </a>
+
     <a class="action-card" href="{{ url_for('xml_editor.index') }}">
       <div class="action-card-head">
         <span class="action-card-ico" aria-hidden="true">{{ icon('pencil', 20) }}</span>
@@ -251,6 +263,13 @@
         <p>Загрузка рисунков из ZIP в доп. файлы статей по интервалам страниц</p>
       </div>
       <a class="btn btn-secondary" href="{{ url_for('issue_supp_images.upload_page') }}">Открыть</a>
+    </div>
+    <div class="tool-row">
+      <div>
+        <h3>Будущий выпуск из XML</h3>
+        <p>Сопоставление ZIP редакции с будущим выпуском и обновление метаданных</p>
+      </div>
+      <a class="btn btn-secondary" href="{{ url_for('future_issue_update.upload_page') }}">Открыть</a>
     </div>
     <div class="tool-row">
       <div>

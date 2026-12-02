@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import breadcrumbs, process_status %}
+
+{% block title %}Отправка обновления выпуска — IPSAS{% endblock %}
+{% block topbar %}Работа с выпуском{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=2" />
+{% endblock %}
+
+{% block content %}
+{{ breadcrumbs([
+  {'label': 'Сервисы', 'url': url_for('main.dashboard')},
+  {'label': 'Обновление будущего выпуска', 'url': url_for('future_issue_update.upload_page')},
+  {'label': 'Предпросмотр', 'url': url_for('future_issue_update.dry_run_page', session_id=session_id)},
+  {'label': 'Отправка'}
+]) }}
+
+{{ process_status('Обновление на платформе', [
+  {'label': 'Авторизация', 'state': 'is-current'},
+  {'label': 'Обновление статей', 'state': ''},
+  {'label': 'Загрузка PDF (если выбрано)', 'state': ''},
+  {'label': 'Завершение', 'state': ''}
+]) }}
+
+<div class="card fiu-progress-card">
+  <p class="muted" style="margin-top:0;">Не закрывайте страницу, пока идёт отправка.</p>
+
+  <div class="fiu-progress-bar" aria-hidden="true">
+    <div id="fiu-progress-fill" class="fiu-progress-fill" style="width: {{ progress.percent or 0 }}%;"></div>
+  </div>
+  <div class="fiu-progress-meta">
+    <strong id="fiu-progress-count">
+      {{ progress.done or 0 }} / {{ progress.total or 0 }} статей
+    </strong>
+    <span id="fiu-progress-percent">{{ progress.percent or 0 }}%</span>
+  </div>
+
+  <div id="status" class="alert alert-info" role="status" aria-live="polite">
+    <div class="alert-ico" aria-hidden="true">ℹ</div>
+    <div class="alert-body">
+      <p class="alert-text" id="fiu-progress-message" style="margin:0;">
+        {{ progress.message or 'Подготовка…' }}
+      </p>
+    </div>
+  </div>
+  <div id="elapsed" class="muted"></div>
+  <div class="btn-row">
+    <a class="btn btn-secondary" href="{{ url_for('future_issue_update.dry_run_page', session_id=session_id) }}">К предпросмотру</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const statusUrl = {{ url_for('future_issue_update.apply_status', session_id=session_id)|tojson }};
+  const dryRunUrl = {{ url_for('future_issue_update.dry_run_page', session_id=session_id)|tojson }};
+  const fill = document.getElementById("fiu-progress-fill");
+  const countEl = document.getElementById("fiu-progress-count");
+  const percentEl = document.getElementById("fiu-progress-percent");
+  const messageEl = document.getElementById("fiu-progress-message");
+  const elapsedEl = document.getElementById("elapsed");
+  const statusBox = document.getElementById("status");
+
+  function setStep(stage) {
+    const items = document.querySelectorAll(".process-list li");
+    let step = 0;
+    if (stage === "auth" || stage === "queued") step = 0;
+    else if (stage === "prepare" || stage === "issue" || stage === "article" || stage === "article_done") step = 1;
+    else if (stage === "pdf") step = 2;
+    else if (stage === "done" || stage === "finalize") step = 3;
+    else if (stage === "error") step = 1;
+    items.forEach(function (li, i) {
+      li.classList.remove("is-done", "is-current");
+      const icon = li.querySelector("span[aria-hidden='true']");
+      if (i < step) {
+        li.classList.add("is-done");
+        if (icon) icon.textContent = "✓";
+      } else if (i === step) {
+        li.classList.add("is-current");
+        if (icon) icon.textContent = "●";
+      } else if (icon) {
+        icon.textContent = "○";
+      }
+    });
+  }
+
+  function render(data) {
+    const done = Number(data.done || 0);
+    const total = Number(data.total || 0);
+    const percent = Number(data.percent || 0);
+    if (fill) fill.style.width = percent + "%";
+    if (countEl) countEl.textContent = done + " / " + total + " статей";
+    if (percentEl) percentEl.textContent = percent + "%";
+    if (messageEl && data.message) messageEl.textContent = data.message;
+    if (elapsedEl && data.elapsed_s != null) {
+      elapsedEl.textContent = "Идёт " + data.elapsed_s + " с…";
+    }
+    setStep(data.stage || "");
+  }
+
+  async function poll() {
+    try {
+      const r = await fetch(statusUrl, { headers: { "Accept": "application/json" } });
+      const data = await r.json();
+      if (data.status === "not_found") {
+        statusBox.className = "alert alert-error";
+        statusBox.innerHTML = '<div class="alert-ico" aria-hidden="true">✕</div><div class="alert-body"><p class="alert-text">Прогресс не найден. Вернитесь к предпросмотру.</p></div>';
+        return;
+      }
+      render(data);
+      if (data.status === "done") {
+        setStep("done");
+        window.location.href = data.redirect || (dryRunUrl + "?ok=1");
+        return;
+      }
+      if (data.status === "error") {
+        statusBox.className = "alert alert-error";
+        statusBox.innerHTML = '<div class="alert-ico" aria-hidden="true">✕</div><div class="alert-body"><p class="alert-title">Отправка прервана</p><p class="alert-text">' +
+          (data.error || data.message || "Неизвестная ошибка") +
+          '</p></div>';
+        if (elapsedEl) elapsedEl.textContent = "";
+        return;
+      }
+    } catch (e) {
+      if (elapsedEl) elapsedEl.textContent = "Не удалось получить статус. Повторяем…";
+    }
+    setTimeout(poll, 1000);
+  }
+  poll();
+})();
+</script>
+{% endblock %}

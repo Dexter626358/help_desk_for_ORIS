@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import breadcrumbs %}
+
+{% block title %}Сопоставление будущего выпуска — IPSAS{% endblock %}
+{% block topbar %}Работа с выпуском{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=1" />
+{% endblock %}
+
+{% block content %}
+{{ breadcrumbs([
+  {'label': 'Сервисы', 'url': url_for('main.dashboard')},
+  {'label': 'Обновление будущего выпуска', 'url': url_for('future_issue_update.upload_page')},
+  {'label': 'Сопоставление'}
+]) }}
+
+{% set mfest = manifest %}
+{% set issue = job.platform_issue %}
+
+<div class="fiu-toolbar card">
+  <div>
+    <h1 class="page-title">Сопоставление статей</h1>
+    <p class="page-lead">
+      Выпуск {{ issue.volume or '—' }} ({{ issue.number or '—' }}) · {{ issue.year or '—' }}
+      · {{ mfest.auth_kind }}
+    </p>
+    <p class="fiu-summary">{{ summary }}</p>
+  </div>
+  <div class="fiu-toolbar-actions">
+    <a class="btn btn-secondary" href="{{ url_for('future_issue_update.upload_page') }}">Новый разбор</a>
+    {% if stats.definite_pending %}
+    <form method="post" action="{{ url_for('future_issue_update.confirm_definite', session_id=session_id) }}">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-secondary">Подтвердить однозначные ({{ stats.definite_pending }})</button>
+    </form>
+    {% endif %}
+    {% if stats.confirmed and (stats.xml - stats.confirmed - stats.excluded) %}
+    <form method="post" action="{{ url_for('future_issue_update.exclude_unconfirmed', session_id=session_id) }}">
+      {{ csrf_field() }}
+      <button type="submit" class="btn btn-secondary">Исключить остальные</button>
+    </form>
+    {% endif %}
+    {% if can_preview %}
+    <a class="btn btn-primary" href="{{ url_for('future_issue_update.dry_run_page', session_id=session_id) }}">Предпросмотр изменений</a>
+    {% else %}
+    <span class="btn btn-secondary is-disabled" aria-disabled="true">Предпросмотр изменений</span>
+    {% endif %}
+  </div>
+</div>
+
+<section class="fiu-stats" aria-label="Сводка">
+  <div class="fiu-stat"><b>{{ stats.xml }}</b><span>В XML</span></div>
+  <div class="fiu-stat"><b>{{ stats.platform }}</b><span>На платформе</span></div>
+  <div class="fiu-stat"><b>{{ stats.linked }}</b><span>Сопоставлено</span></div>
+  <div class="fiu-stat fiu-stat--warn"><b>{{ stats.attention }}</b><span>Требуют внимания</span></div>
+  <div class="fiu-stat"><b>{{ stats.confirmed }}</b><span>Подтверждено</span></div>
+</section>
+
+<nav class="fiu-filters" aria-label="Фильтр" data-fiu-filters>
+  <button type="button" class="fiu-filter" data-filter="all">Все</button>
+  <button type="button" class="fiu-filter is-active" data-filter="attention">Требуют внимания</button>
+  <button type="button" class="fiu-filter" data-filter="confirmed">Подтверждённые</button>
+  <button type="button" class="fiu-filter" data-filter="excluded">Исключённые</button>
+  <button type="button" class="fiu-filter" data-filter="proposed">Ожидают</button>
+</nav>
+<p class="fiu-empty-filter" hidden>В этом фильтре нет статей.</p>
+
+<div class="fiu-list">
+{% for row in rows %}
+  {% set m = row.match %}
+  {% set xml = row.xml %}
+  {% set plat = row.plat %}
+  {% set xml_abs = abstract_preview(xml) %}
+  {% set plat_abs = abstract_preview(plat) %}
+  <article id="row-{{ m.xml_index }}"
+           class="fiu-card tone-{{ row.tone }}"
+           data-filter="{{ row.filter_key }}"
+           data-index="{{ m.xml_index }}">
+    <div class="fiu-grid">
+      <div class="fiu-col">
+        <div class="fiu-kicker">XML № {{ xml.xml_index }}</div>
+        <h2 class="fiu-title">{{ row.short_xml_title }}</h2>
+        <p class="fiu-meta">стр. {{ xml.pages or '—' }} · {{ row.xml_authors_line }}</p>
+        {% if xml_abs.full %}
+        <div class="fiu-abstract" data-abstract>
+          <p class="fiu-abstract-short">{{ xml_abs.short }}</p>
+          {% if xml_abs.full != xml_abs.short %}
+          <p class="fiu-abstract-full" hidden>{{ xml_abs.full }}</p>
+          <button type="button" class="fiu-abstract-toggle" data-abstract-toggle>Показать аннотацию</button>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="fiu-arrow" aria-hidden="true">→</div>
+      <div class="fiu-col">
+        {% if plat %}
+        <div class="fiu-kicker">Платформа{% if row.linked_id %} · ID {{ row.linked_id }}{% endif %}</div>
+        <h2 class="fiu-title">{{ row.short_plat_title }}</h2>
+        <p class="fiu-meta">стр. {{ plat.pages or '—' }} · {{ row.plat_authors_line }}</p>
+        {% if plat_abs.full %}
+        <div class="fiu-abstract" data-abstract>
+          <p class="fiu-abstract-short">{{ plat_abs.short }}</p>
+          {% if plat_abs.full != plat_abs.short %}
+          <p class="fiu-abstract-full" hidden>{{ plat_abs.full }}</p>
+          <button type="button" class="fiu-abstract-toggle" data-abstract-toggle>Показать аннотацию</button>
+          {% endif %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="fiu-kicker">Платформа</div>
+        <h2 class="fiu-title fiu-missing">Статья не найдена</h2>
+        {% endif %}
+      </div>
+      <div class="fiu-status">
+        <span class="fiu-badge">{{ row.decision_label }}</span>
+        <span class="fiu-algo">{{ row.status_label }}</span>
+        <strong class="fiu-score">{{ row.score_pct }}%</strong>
+      </div>
+    </div>
+
+    {% if row.pills %}
+    <ul class="fiu-pills">
+      {% for pill in row.pills %}
+      <li class="fiu-pill {{ pill.kind }}">{{ pill.text }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="fiu-actions">
+      {% if plat and not m.user_confirmed and m.decision.value != 'exclude' %}
+      <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+        <button class="btn btn-primary" name="action" value="confirm" type="submit">Статья соответствует</button>
+      </form>
+      {% elif m.user_confirmed %}
+      <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+        <button class="btn btn-secondary" name="action" value="unconfirm" type="submit">Снять подтверждение</button>
+      </form>
+      {% endif %}
+
+      <details class="fiu-remap">
+        <summary>Изменить соответствие</summary>
+        <div class="fiu-remap-list">
+          {% for cand in row.candidates %}
+          <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}" class="fiu-remap-item">
+            {{ csrf_field() }}
+            <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+            <input type="hidden" name="action" value="manual" />
+            <input type="hidden" name="platform_id" value="{{ cand.platform_id }}" />
+            <button type="submit" class="btn btn-secondary">
+              {{ cand.score_pct }}% · стр. {{ cand.pages or '—' }} · {{ cand.title }}
+              {% if cand.taken_by is not none %} (связана с XML № {{ cand.taken_by }}){% endif %}
+            </button>
+          </form>
+          {% else %}
+          <p class="form-hint">Нет кандидатов</p>
+          {% endfor %}
+          {% if plat %}
+          <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">
+            {{ csrf_field() }}
+            <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+            <button class="btn btn-secondary" name="action" value="unlink" type="submit">Снять связь</button>
+          </form>
+          {% endif %}
+        </div>
+      </details>
+
+      {% if m.decision.value != 'exclude' %}
+      <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+        <button class="btn btn-secondary" name="action" value="exclude" type="submit">Исключить</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+        <button class="btn btn-secondary" name="action" value="unconfirm" type="submit">Вернуть в работу</button>
+      </form>
+      {% endif %}
+
+      {% if row.pdf_attachable %}
+      <form method="post"
+            action="{{ url_for('future_issue_update.toggle_pdf', session_id=session_id) }}"
+            class="fiu-pdf"
+            data-fiu-pdf-form>
+        {{ csrf_field() }}
+        <input type="hidden" name="ajax" value="1" />
+        <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
+        <label>
+          <input type="checkbox"
+                 name="attach_pdf"
+                 value="1"
+                 data-fiu-pdf-toggle
+                 {% if row.pdf_checked %}checked{% endif %} />
+          Прикрепить PDF · {{ row.xml_pdf }}
+        </label>
+        {% if row.pdf_hint %}<span class="form-hint">{{ row.pdf_hint }}</span>{% endif %}
+        {% if not m.user_confirmed %}
+        <span class="form-hint" data-fiu-pdf-hint {% if not row.pdf_checked %}hidden{% endif %}>
+          отправится после подтверждения статьи
+        </span>
+        {% endif %}
+      </form>
+      {% endif %}
+    </div>
+  </article>
+{% endfor %}
+</div>
+
+{% if platform_only_articles %}
+<section class="card fiu-platform-only">
+  <h2>Только на платформе</h2>
+  <ul>
+    {% for art in platform_only_articles %}
+    <li>ID {{ art.platform_article_id }} · стр. {{ art.pages or '—' }} · {{ art.display_title }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const FILTER_KEY = "fiu-filter-{{ session_id }}";
+  const filters = document.querySelector('[data-fiu-filters]');
+  const cards = Array.from(document.querySelectorAll('.fiu-card'));
+  const empty = document.querySelector('.fiu-empty-filter');
+
+  function applyFilter(key) {
+    let visible = 0;
+    cards.forEach((card) => {
+      const show = key === 'all' || card.getAttribute('data-filter') === key;
+      card.hidden = !show;
+      if (show) visible += 1;
+    });
+    if (empty) empty.hidden = visible > 0;
+    try { sessionStorage.setItem(FILTER_KEY, key); } catch (e) {}
+  }
+
+  function setActiveFilterButton(key) {
+    if (!filters) return;
+    filters.querySelectorAll('.fiu-filter').forEach((b) => {
+      b.classList.toggle('is-active', b.getAttribute('data-filter') === key);
+    });
+  }
+
+  function initialFilter() {
+    const hash = (location.hash || "").replace(/^#/, "");
+    if (hash) {
+      const card = document.getElementById(hash);
+      if (card) return "all";
+    }
+    try {
+      const saved = sessionStorage.getItem(FILTER_KEY);
+      if (saved) return saved;
+    } catch (e) {}
+    return "attention";
+  }
+
+  if (filters) {
+    filters.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-filter]');
+      if (!btn) return;
+      const key = btn.getAttribute('data-filter');
+      setActiveFilterButton(key);
+      applyFilter(key);
+    });
+    const start = initialFilter();
+    setActiveFilterButton(start);
+    applyFilter(start);
+  }
+
+  document.querySelectorAll('[data-abstract-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const box = btn.closest('[data-abstract]');
+      if (!box) return;
+      const shortEl = box.querySelector('.fiu-abstract-short');
+      const fullEl = box.querySelector('.fiu-abstract-full');
+      const open = fullEl && !fullEl.hidden;
+      if (shortEl) shortEl.hidden = !open;
+      if (fullEl) fullEl.hidden = open;
+      btn.textContent = open ? 'Показать аннотацию' : 'Скрыть аннотацию';
+    });
+  });
+
+  function csrfToken(form) {
+    const input = form.querySelector('input[name="csrf_token"]');
+    if (input && input.value) return input.value;
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") : "";
+  }
+
+  document.querySelectorAll("[data-fiu-pdf-form]").forEach((form) => {
+    const box = form.querySelector("[data-fiu-pdf-toggle]");
+    if (!box) return;
+    box.addEventListener("change", async () => {
+      const enabled = box.checked;
+      const hint = form.querySelector("[data-fiu-pdf-hint]");
+      box.disabled = true;
+      try {
+        const body = new FormData(form);
+        if (enabled) body.set("attach_pdf", "1");
+        else body.delete("attach_pdf");
+        body.set("ajax", "1");
+        const resp = await fetch(form.action, {
+          method: "POST",
+          body,
+          headers: {
+            Accept: "application/json",
+            "X-CSRFToken": csrfToken(form),
+          },
+          credentials: "same-origin",
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          box.checked = !enabled;
+          window.alert(data.error || "Не удалось сохранить выбор PDF");
+          return;
+        }
+        box.checked = !!data.pdf_checked;
+        if (hint) hint.hidden = !box.checked;
+      } catch (e) {
+        box.checked = !enabled;
+        window.alert("Не удалось сохранить выбор PDF");
+      } finally {
+        box.disabled = false;
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

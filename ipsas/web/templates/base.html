@@ -30,12 +30,13 @@
 {% set eng_meta_active = ep.startswith('eng_metadata.') %}
 {% set archive_sender_active = ep.startswith('archive_by_sender.') %}
 {% set supp_images_active = ep.startswith('issue_supp_images.') %}
+{% set future_issue_update_active = ep.startswith('future_issue_update.') %}
 {% set sandbox_setup_active = ep.startswith('sandbox_journal_setup.') %}
 {% set journal_sections_active = ep.startswith('journal_sections.') %}
 {% set article_duplicates_active = ep.startswith('article_duplicates.') %}
 {% set check_open = xml_active or article_duplicates_active or metafora_jats_active or issue_active or site_active or eng_meta_active or archive_sender_active or sandbox_setup_active or journal_sections_active %}
 {% set fix_open = bib_active or pdf_active or typo_active or xml_edit_active %}
-{% set issue_open = issue_active or csv_active or supp_images_active %}
+{% set issue_open = issue_active or csv_active or supp_images_active or future_issue_update_active %}
 {% set meta_open = site_active or eng_meta_active or archive_sender_active or sandbox_setup_active or journal_sections_active %}
 
 <div class="app-shell" data-app-shell{% if ep == 'eng_metadata.review_article' %} data-collapse-sidebar="1"{% endif %}>
@@ -198,6 +199,16 @@
                            {{ 'aria-current="page"' if supp_images_active else '' }}>
                             <span class="nav-ico" aria-hidden="true">{{ icon('file-plus', 18) }}</span>
                             <span class="nav-label">Рисунки → доп. файлы</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="nav-link {{ 'is-active' if future_issue_update_active else '' }}"
+                           href="{{ url_for('future_issue_update.upload_page') }}"
+                           data-tooltip="Обновление будущего выпуска из XML/ZIP"
+                           title="Обновить метаданные будущего выпуска из XML/ZIP"
+                           {{ 'aria-current="page"' if future_issue_update_active else '' }}>
+                            <span class="nav-ico" aria-hidden="true">{{ icon('file-plus', 18) }}</span>
+                            <span class="nav-label">Будущий выпуск из XML</span>
                         </a>
                     </li>
                 </ul>

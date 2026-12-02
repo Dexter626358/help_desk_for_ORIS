@@ -152,6 +152,13 @@ Shim: `issue_metadata_parser.py`.
 Подписи: `figure_captions.json` — `{"Fig. 1": {"ru": "…", "en": "…"}}`
 (ключи опциональны; legacy-строка → RU).
 
+### Будущий выпуск из XML — `future_issue_update/`
+
+ZIP редакции (XML + PDF) + URL будущего выпуска → сопоставление статей,
+ревью (название/авторы/страницы/аннотация), подтверждение, dry-run, запись
+метаданных (и PDF по галочке) на платформу или в песочницу.
+Web: `/services/future-issue-update`. Docs: `docs/future_issue_update.md`.
+
 ### JATS для Метафоры — `metafora_jats/`
 
 Проверка обязательных данных статьи перед загрузкой в ИС «Метафора»
@@ -245,8 +252,8 @@ Web: `/services/article-duplicates`.
 - `routes.py` — dashboard + заглушки «В разработке»  
 - Blueprints: `xml_validation`, `metafora_jats`, `xml_report`, `reference_*`, `pdf_matching`,
   `issue_pdf_csv`, `issue_metadata`, `journal_site_check`, `eng_metadata`, `archive_by_sender`,
-  `issue_supp_images`, `journal_sections`, `article_duplicates`, `sandbox_journal_setup`,
-  `xml_editor`
+  `issue_supp_images`, `future_issue_update`, `journal_sections`, `article_duplicates`,
+  `sandbox_journal_setup`, `xml_editor`
 - Пакет `issue_metadata/` — `routes.py` + `inflight.py`  
 - Shim: `issue_metadata_tasks.py` → `ipsas.jobs.issue_metadata`  
 - `templates/` + `static/css/{theme,app}.css`
@@ -269,6 +276,7 @@ Web: `/services/article-duplicates`.
 | ENG-метаданные | `eng_metadata_review` | `eng_metadata` |
 | Архивация по отправителю | `archive_by_sender` | `archive_by_sender` |
 | Рисунки → доп. файлы | (web `issue_supp_images`) | `issue_supp_images` |
+| Будущий выпуск из XML | `future_issue_update` | `future_issue_update` |
 | JATS для Метафоры | (web `metafora_jats`) / `ipsas.cli validate` (XML или ZIP) | `metafora_jats` |
 | Настройка в песочнице | (web `sandbox_journal_setup`) | `sandbox_journal_setup` |
 | Разделы из CSV | `journal_sections` | `journal_sections` |
@@ -288,6 +296,7 @@ Web: `/services/article-duplicates`.
 | ENG-метаданные | `test_eng_metadata.py` |
 | Архивация «Новые» | `test_archive_by_sender.py` |
 | Рисунки выпуска | `test_issue_supp_images.py` |
+| Будущий выпуск из XML | `test_future_issue_update.py` |
 | JATS Метафора | `test_metafora_jats.py`, `test_metafora_jats_ui.py` |
 | Песочница | `test_sandbox_journal_setup.py` |
 | Разделы из CSV | `test_journal_sections.py` |

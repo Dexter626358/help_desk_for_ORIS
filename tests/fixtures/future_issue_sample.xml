@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<journal>
+	<titleid>8250</titleid>
+	<issn>0015-3230</issn>
+	<eissn>3034-6215</eissn>
+	<journalInfo lang="RUS"><title>Тестовый журнал</title></journalInfo>
+	<issue type="ISS">
+		<volume>127</volume>
+		<number>5</number>
+		<pages>499-515</pages>
+		<dateUni>14.08.2026</dateUni>
+		<articles>
+			<section>
+				<secTitle lang="RUS">Электрические и магнитные свойства</secTitle>
+				<secTitle lang="ENG">Electrical and Magnetic Properties</secTitle>
+			</section>
+			<article>
+				<pages>499–508</pages>
+				<artType>RAR</artType>
+				<authors>
+					<author num="001">
+						<individInfo lang="RUS">
+							<surname>Наумова</surname>
+							<initials>Л. И.</initials>
+							<orgName>ИФМ УрО РАН</orgName>
+							<address>Екатеринбург, Россия</address>
+							<email>naumova@example.test</email>
+						</individInfo>
+						<individInfo lang="ENG">
+							<surname>Naumova</surname>
+							<initials>L. I.</initials>
+							<address>Yekaterinburg, Russia</address>
+						</individInfo>
+					</author>
+					<author num="002">
+						<individInfo lang="RUS">
+							<surname>Миляев</surname>
+							<initials>М. А.</initials>
+						</individInfo>
+					</author>
+				</authors>
+				<artTitles>
+					<artTitle lang="RUS">Особенности магнетронного напыления сплава β-W<sub>0.75</sub>Ta<sub>0.25</sub></artTitle>
+					<artTitle lang="ENG">Features of magnetron sputtering of β-W<sub>0.75</sub>Ta<sub>0.25</sub></artTitle>
+				</artTitles>
+				<abstracts>
+					<abstract lang="RUS">Аннотация на русском.</abstract>
+					<abstract lang="ENG">English abstract.</abstract>
+				</abstracts>
+				<codes>
+					<udk>539.216.2</udk>
+					<doi>10.7868/S3034621526050015</doi>
+				</codes>
+				<keywords>
+					<kwdGroup lang="RUS">
+						<keyword>спиновый клапан</keyword>
+					</kwdGroup>
+				</keywords>
+				<files><file>1.pdf</file></files>
+				<dates>
+					<dateReceived>19.02.2026</dateReceived>
+					<dateAccepted>01.04.2026</dateAccepted>
+				</dates>
+			</article>
+			<article>
+				<pages>509–515</pages>
+				<artType>RAR</artType>
+				<authors>
+					<author num="001">
+						<individInfo lang="RUS">
+							<surname>Князев</surname>
+							<initials>Ю. В.</initials>
+						</individInfo>
+					</author>
+				</authors>
+				<artTitles>
+					<artTitle lang="RUS">Сравнение электронной структуры интерметаллидов</artTitle>
+					<artTitle lang="ENG">Comparison of the electronic structure</artTitle>
+				</artTitles>
+				<codes><udk>538.958</udk></codes>
+				<files><file>2.pdf</file></files>
+			</article>
+			<article>
+				<pages>624</pages>
+				<artType>MIS</artType>
+				<artTitles>
+					<artTitle lang="RUS">ПОПРАВКА</artTitle>
+				</artTitles>
+				<files><file>13.pdf</file></files>
+			</article>
+		</articles>
+	</issue>
+</journal>
