@@ -30,7 +30,7 @@
 с XML журналов, библиографией, выпусками и метаданными. Репозиторий исторически называется
 `help_desk_for_oris`.
 
-**Статус:** в эксплуатации. Экземпляр развёрнут, smoke-тест проходит 17/17.
+**Статус:** в эксплуатации. Экземпляр развёрнут, smoke-тест проходит 18/18.
 
 **Репозиторий:** `git@gl-pub.rcsi.science:other-web-applications/help_desk_for_oris.git`,
 ветка `main`, развёртывание вручную из неё.
@@ -60,9 +60,9 @@
 считать открытым.
 
 **4. Запись в ОПУС включена.** На развёрнутом экземпляре `PLATFORM_APPLY_ENABLED=1` —
-форма «Обновить ENG-метаданные» выполняет настоящий POST под учётной записью `gsn`. Отправить
-его повторно и откатить нельзя: изменение уже на стороне ОПУС. По умолчанию в коде запись
-выключена, но здесь она разрешена осознанно.
+формы «Обновить ENG-метаданные» и «Будущий выпуск из XML» выполняют настоящий POST под
+учётной записью `gsn`. Отправить повторно и откатить нельзя: изменение уже на стороне ОПУС.
+По умолчанию в коде запись выключена, но здесь она разрешена осознанно.
 
 *Проверено 2026-10-05: `docker compose exec ipsas printenv PLATFORM_APPLY_ENABLED` → `1`.*
 
@@ -106,10 +106,10 @@
 HTTP        ipsas/web/            Flask, blueprint'ы, CSRF, rate guard, health
 Сценарии    ipsas/services/       что делает каждая страница
 Домен       ipsas/modules/        бизнес-логика по доменам: journal_xml, bibliography,
-                                   issue_metadata, eng_metadata, archive_by_sender,
-                                   issue_supp_images, journal_sections, article_duplicates,
-                                   journal_site, sandbox_journal_setup, pdf_matching,
-                                   metafora_jats, xml_validator, xml_editor
+                                   issue_metadata, eng_metadata, future_issue_update,
+                                   archive_by_sender, issue_supp_images, journal_sections,
+                                   article_duplicates, journal_site, sandbox_journal_setup,
+                                   pdf_matching, metafora_jats, xml_validator, xml_editor
 Общее       ipsas/common/         validation, ssrf, zip_safe, xml_secure, models, exceptions
 Задачи      ipsas/jobs/           файловый статус фоновых задач
 Конфиг      ipsas/config/         settings.py: разбор окружения и production-проверки
@@ -129,9 +129,9 @@ HTTP        ipsas/web/            Flask, blueprint'ы, CSRF, rate guard, health
 
 | Система | Назначение | Учётная запись | Режим записи |
 |---------|-----------|----------------|--------------|
-| Платформа (OJS) | запись ENG-метаданных | `gsn` | **включена** (`PLATFORM_APPLY_ENABLED=1`) |
+| Платформа (OJS) | запись ENG-метаданных; обновление будущего выпуска | `gsn` | **включена** (`PLATFORM_APPLY_ENABLED=1`) |
 | Платформа (OJS) | архивация «Новые», рисунки выпуска, разделы из CSV, дубли статей | `gsn` | по умолчанию dry-run, на форме снимается галочка |
-| Песочница `f23g45` | базовая настройка журнала; разделы из CSV | `developer` | по умолчанию dry-run, флаг `--apply` |
+| Песочница `f23g45` | базовая настройка журнала; разделы из CSV; обновление будущего выпуска | `developer` | будущий выпуск — при `PLATFORM_APPLY_ENABLED`; остальное dry-run / `--apply` |
 | Журналы OJS / НППНИ | разбор опубликованного выпуска по URL | без логина | только чтение |
 
 *Проверено 2026-10-05: `docker compose exec ipsas printenv PLATFORM_APPLY_ENABLED PLATFORM_USERNAME` → `1`, `gsn`.*
@@ -142,8 +142,8 @@ HTTP        ipsas/web/            Flask, blueprint'ы, CSRF, rate guard, health
   (в production — обязательная переменная), блокируются localhost, приватные адреса и
   редиректы на них. На экземпляре: `journals.rcsi.science,f23g45.rcsi.science`.
 - Все операции записи по умолчанию — dry-run. Запись включается явным флагом на форме
-  или `--apply` в CLI. Глобальный флаг `PLATFORM_APPLY_ENABLED` управляет только
-  ENG-метаданными: архивация и рисунки под него не попадают.
+  или `--apply` в CLI. Глобальный флаг `PLATFORM_APPLY_ENABLED` управляет ENG-метаданными
+  и обновлением будущего выпуска; архивация и рисунки под него не попадают.
 - Пароль учётной записи редактора передаётся платформе, поэтому доступ к самому IPSAS нужно
   ограничивать не слабее, чем доступ к Платформе.
 - Применённое значение `PLATFORM_APPLY_ENABLED` — свойство экземпляра, а не репозитория.
@@ -255,7 +255,7 @@ docker compose up -d --build
 
 **Почему деплой не автоматизирован:** решение владельца. Обратная сторона — ошибка оператора
 возможна, и автоматической проверки «на сервере та же версия, что в репозитории» не
-существует. Взамен есть smoke-тест из 17 проверок.
+существует. Взамен есть smoke-тест из 18 проверок.
 
 ### Резервное копирование
 

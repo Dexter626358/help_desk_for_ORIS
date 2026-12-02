@@ -237,6 +237,7 @@ Web: `/services/article-duplicates`.
 | `build_issue_pdf_csv.py` | CSV к выпуску |
 | `check_journal_site.py` | Проверка `.data` / сайта журнала |
 | `eng_metadata_review.py` | Сессия ENG-метаданных |
+| `future_issue_update.py` | Будущий выпуск: ZIP ↔ issueToc, apply |
 | `archive_by_sender.py` | Архивация «Новые» по отправителю |
 | `journal_sections.py` | Разделы журнала из CSV |
 | `article_duplicates.py` | Поиск дублей XML ↔ очереди редактора |
@@ -338,7 +339,7 @@ pytest
 | `nginx.example.conf` | Reverse proxy; в комментариях — варианты с TLS и Basic Auth |
 | `ipsas.env.production.example` | Шаблон `.env`; содержит только фиктивные значения |
 | `ipsas.service.example` | Unit-файл systemd для запуска без Docker |
-| `smoke-test.sh` / `smoke-test.ps1` | 17 проверок живого инстанса (health + маршруты `/services/*`) |
+| `smoke-test.sh` / `smoke-test.ps1` | 18 проверок живого инстанса (health + маршруты `/services/*`) |
 | `IPSAS_VERSION` | Версия, которую сборка образа проставляет в `/app/IPSAS_VERSION` |
 
 Топология: Nginx слушает `:80` и проксирует на `127.0.0.1:8000`, контейнер публикует порт

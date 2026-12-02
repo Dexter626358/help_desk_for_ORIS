@@ -16,6 +16,7 @@
 - Обновление ENG-метаданных статей (локальный разбор ZIP; запись на Платформу — опционально)
 - Архивация ошибочно загруженных рукописей из «Новые» по отправителю
 - Загрузка рисунков выпуска в доп. файлы статей (images.zip)
+- Обновление будущего выпуска из ZIP редакции (XML + PDF → метаданные и опционально гранки)
 - Базовая настройка журнала в песочнице (f23g45: языки, раздел, плагины, setup 3–5)
 - Встроенный XML-редактор (сессии во временном каталоге)
 
@@ -114,17 +115,20 @@ Railway: сборка через Dockerfile (`railway.json`).
 
 См. [.env.example](.env.example) и таблицу в [DEPLOYMENT.md](DEPLOYMENT.md). Секреты только в окружении сервера.
 
-Для сервисов, ходящих на Платформу под учётной записью редактора (ENG-метаданные apply, архивация «Новые», рисунки выпуска, разделы журнала из CSV, поиск дублей статей):
+Для сервисов, ходящих на Платформу под учётной записью редактора (ENG-метаданные apply,
+обновление будущего выпуска, архивация «Новые», рисунки выпуска, разделы журнала из CSV,
+поиск дублей статей):
 
 - `PLATFORM_USERNAME` / `PLATFORM_PASSWORD` (или `RCSI_USERNAME` / `RCSI_PASSWORD`)
-- `PLATFORM_APPLY_ENABLED=1` — разрешить запись ENG-метаданных (по умолчанию выкл.)
+- `PLATFORM_APPLY_ENABLED=1` — разрешить запись ENG-метаданных и обновление будущего выпуска
+  (по умолчанию выкл.; без флага доступны разбор и предпросмотр)
 - `ISSUE_FETCH_ALLOWED_HOSTS` должен включать хост платформы
 
 Значение `PLATFORM_APPLY_ENABLED` — свойство экземпляра, а не репозитория. В коде и в шаблонах
-по умолчанию `0`; на внутреннем сервере `172.20.254.133` с 2026-10-05 задано `1`, и форма
-«Обновить ENG-метаданные» выполняет настоящий POST под учётной записью `gsn`. Такой POST
-необратим: его можно только исправить вручную в ОПУС. Фактическое значение на сервере
-проверяется командой `docker compose exec ipsas printenv PLATFORM_APPLY_ENABLED`.
+по умолчанию `0`; на внутреннем сервере `172.20.254.133` с 2026-10-05 задано `1`, и формы
+записи под учётной записью `gsn` выполняют настоящий POST. Такой POST необратим: его можно
+только исправить вручную в ОПУС. Фактическое значение на сервере проверяется командой
+`docker compose exec ipsas printenv PLATFORM_APPLY_ENABLED`.
 Общее состояние экземпляра — в [PASSPORT.md](PASSPORT.md).
 
 Для **настройки журнала в песочнице** (`/services/sandbox-journal-setup`, CLI `setup_sandbox_journal.py`):
@@ -151,6 +155,7 @@ Railway: сборка через Dockerfile (`railway.json`).
 | [STRUCTURE.md](STRUCTURE.md) | Слои кода, модули, blueprints, дерево каталогов |
 | [docs/journal_sections.md](docs/journal_sections.md) | Разделы журнала из CSV / сортировка (песочница и платформа) |
 | [docs/article_duplicates.md](docs/article_duplicates.md) | Поиск дублей: XML или URL выпуска ↔ активные очереди (без Архива) |
+| [docs/future_issue_update.md](docs/future_issue_update.md) | Будущий выпуск из XML/ZIP: сопоставление, ревью, запись метаданных/PDF |
 | [docs/xml_validator_metadata_checks.md](docs/xml_validator_metadata_checks.md) | Смысловые проверки валидатора XML (не XSD) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Production: схема развёртывания, env, Docker Compose, Nginx, systemd |
 | [deploy/SERVER_DEPLOY.md](deploy/SERVER_DEPLOY.md) | **Пошаговое развёртывание на сервере с нуля** (Docker Compose + nginx) |
@@ -207,7 +212,9 @@ uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
 внедрение процесса, [`specs/002-server-deployment/`](specs/002-server-deployment/spec.md) —
 развёртывание на внутреннем сервере,
 [`specs/003-technical-passport/`](specs/003-technical-passport/spec.md) — технический паспорт
-и фиксация включённой записи в ОПУС.
+и фиксация включённой записи в ОПУС,
+[`specs/005-future-issue-update/`](specs/005-future-issue-update/spec.md) — обновление будущего
+выпуска из XML/ZIP.
 
 Полезные скрипты:
 

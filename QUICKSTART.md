@@ -58,11 +58,14 @@ python run.py
 | Проверить опубликованный выпуск | `/services/issue-metadata` | Аудит выпуска по URL |
 | CSV для загрузки PDF | `/services/issue-pdf-csv` | CSV к выпуску |
 | Рисунки → доп. файлы | `/services/issue-supp-images` | images.zip → доп. файлы статей (подписи ru/en) |
+| Будущий выпуск из XML | `/services/future-issue-update` | issueToc + ZIP (XML+PDF) → метаданные / PDF |
 | Обновление ENG-метаданных | `/services/eng-metadata` | ZIP JSON+PDF → подготовка / apply |
 | Архивация «Новые» по отправителю | `/services/archive-by-sender` | URL журнала → архив без письма |
 | Настройка журнала в песочнице | `/services/sandbox-journal-setup` | URL ветки f23g45 → базовая настройка |
 | Разделы журнала из CSV | `/services/journal-sections` | CSV и/или сортировка A→Я (песочница и платформа) |
 | Проверить сайт журнала | `/services/journal-site-check` | Файл `.data` / чек-лист БАЗА |
+
+Подробнее про будущий выпуск: [`docs/future_issue_update.md`](docs/future_issue_update.md).
 
 В отчёте «Проверить сайт журнала» в подробном блоке показываются только пункты, которые ещё нужно настроить или проверить (выполненные скрыты). Документация БАЗА: [modulbaza](https://docs.rcsi.science/s/modulbaza).
 
