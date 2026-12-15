@@ -100,42 +100,154 @@ def _author_field_changes(
     *,
     allow_clear: bool,
     enabled: bool,
+    default_locale: str = "ru_RU",
 ) -> tuple[list[FieldChange], list[str]]:
+    from ipsas.modules.future_issue_update.author_match import (
+        AuthorMatchKind,
+        pair_platform_author,
+    )
+    from ipsas.modules.future_issue_update.author_validation import (
+        validate_article_authors,
+    )
+
     changes: list[FieldChange] = []
     warnings: list[str] = []
+    # EN→RU fill + обязательные поля / email / ORCID
+    statuses, val_warnings = validate_article_authors(
+        xml, default_locale=default_locale, fill_ru_from_en=True
+    )
+    warnings.extend(val_warnings)
+    status_by_idx = {s.index: s for s in statuses}
+
     xml_authors = xml.authors
-    plat_authors = plat.authors
-    if len(xml_authors) > len(plat_authors):
+    # Слоты с authorId — реальные авторы; фамилии из TOC без id не считаем.
+    plat_authors = [a for a in plat.authors if a.platform_author_id]
+    if not plat_authors and plat.authors:
         warnings.append(
-            f"В XML {len(xml_authors)} авторов, на платформе {len(plat_authors)} — недостающие будут созданы"
+            f"На платформе в TOC указано {len(plat.authors)} авторов, "
+            "но authorId не прочитаны — недостающие слоты будут созданы при записи"
         )
+
+    paired = pair_platform_author(xml_authors, plat_authors)
+    matched_n = sum(1 for _x, p, k in paired if p is not None and k != AuthorMatchKind.NONE)
+    # create только для writable XML-авторов без пары
+    create_n = sum(
+        1
+        for idx, (_x, p, k) in enumerate(paired)
+        if (st := status_by_idx.get(idx)) is not None
+        and st.writable
+        and (p is None or k == AuthorMatchKind.NONE)
+    )
+    writable_matched_n = sum(
+        1
+        for idx, (_x, p, k) in enumerate(paired)
+        if (st := status_by_idx.get(idx)) is not None
+        and st.writable
+        and p is not None
+        and k != AuthorMatchKind.NONE
+    )
+
+    if not plat_authors and any(s.writable for s in statuses):
+        warnings.append(
+            f"На платформе нет авторов — будут созданы "
+            f"{sum(1 for s in statuses if s.writable)} из XML (с валидными полями)"
+        )
+    elif create_n and writable_matched_n:
+        warnings.append(
+            f"Частичное совпадение авторов: обновить {writable_matched_n}, создать {create_n}"
+        )
+    elif create_n and not writable_matched_n and plat_authors:
+        warnings.append(
+            f"Авторы на платформе ({len(plat_authors)}) не сопоставились с XML — "
+            f"будут созданы {create_n} новых (несопоставленные слоты сохраняются "
+            f"или удаляются по authors.delete)"
+        )
+    elif writable_matched_n and writable_matched_n == sum(
+        1 for s in statuses if s.writable
+    ):
+        warnings.append(
+            f"Все {writable_matched_n} записываемых авторов XML сопоставлены с платформой"
+        )
+
+    if create_n:
         changes.append(
             _change(
                 "authors.create",
                 "Создать авторов на платформе",
                 str(len(plat_authors)),
-                str(len(xml_authors)),
+                str(len(plat_authors) + create_n),
                 allow_clear=False,
                 enabled=enabled,
             )
         )
-    if len(plat_authors) > len(xml_authors):
+    # keep = любой matched XML (в т.ч. non-writable), чтобы не удалить слот
+    matched_ids = {
+        str(p.platform_author_id)
+        for _x, p, k in paired
+        if p is not None
+        and p.platform_author_id
+        and k != AuthorMatchKind.NONE
+    }
+    if len(plat_authors) > len(matched_ids):
+        unmatched_ids = [
+            str(a.platform_author_id)
+            for a in plat_authors
+            if a.platform_author_id and str(a.platform_author_id) not in matched_ids
+        ]
+        extra_n = len(unmatched_ids)
         warnings.append(
-            f"На платформе {len(plat_authors)} авторов, в XML {len(xml_authors)} — лишние не удаляются"
+            f"На платформе {extra_n} несопоставленных авторов — будут удалены при записи"
         )
-    for idx, xml_a in enumerate(xml_authors):
-        plat_a = plat_authors[idx] if idx < len(plat_authors) else Author()
-        changes.extend(
-            _author_slot_changes(
-                idx,
-                xml_a,
-                plat_a,
-                locales,
-                allow_clear=allow_clear,
+        # new = «целевое число|id:id:…» — writer удаляет по id даже без authors.N.* в плане
+        target_n = len(matched_ids) + create_n
+        changes.append(
+            _change(
+                "authors.delete",
+                "Удалить несопоставленных авторов на платформе",
+                str(len(plat_authors)),
+                f"{target_n}|{':'.join(unmatched_ids)}",
+                allow_clear=False,
                 enabled=enabled,
             )
         )
-        if idx < len(plat_authors):
+    for idx, (xml_a, plat_a, kind) in enumerate(paired):
+        st = status_by_idx.get(idx)
+        slot_enabled = bool(enabled and st and st.writable)
+        plat_for_diff = plat_a if plat_a is not None else Author()
+        # Служебный bind: всегда enabled для writable — writer пишет по плану,
+        # без повторного rematch по subset полей.
+        if slot_enabled:
+            bind_id = ""
+            if (
+                plat_a is not None
+                and plat_a.platform_author_id
+                and kind != AuthorMatchKind.NONE
+            ):
+                bind_id = str(plat_a.platform_author_id)
+            changes.append(
+                FieldChange(
+                    field=f"authors.{idx}.platformAuthorId",
+                    label=f"Автор {idx + 1}, привязка к слоту платформы",
+                    old=bind_id,
+                    new=bind_id,
+                    action=ChangeAction.UPDATE,
+                    enabled=True,
+                )
+            )
+        slot_changes = _author_slot_changes(
+            idx,
+            xml_a,
+            plat_for_diff,
+            locales,
+            allow_clear=allow_clear,
+            enabled=slot_enabled,
+        )
+        if st and st.writable and not st.orcid_ok:
+            for ch in slot_changes:
+                if ch.field.endswith(".orcid"):
+                    ch.enabled = False
+        changes.extend(slot_changes)
+        if plat_a is not None and slot_enabled:
             for loc in locales:
                 plat_given = plat_a.given.get(loc, "")
                 xml_given = xml_a.given.get(loc, "")
@@ -149,6 +261,14 @@ def _author_field_changes(
                         f"Автор {idx + 1}: на платформе полное имя «{plat_given}», "
                         f"в XML инициалы «{xml_given}»"
                     )
+            if kind == AuthorMatchKind.INDEX:
+                warnings.append(
+                    f"Автор {idx + 1}: сопоставлен по порядковому номеру — проверьте вручную"
+                )
+            elif kind == AuthorMatchKind.SURNAME:
+                warnings.append(
+                    f"Автор {idx + 1}: сопоставлен только по фамилии"
+                )
     return changes, warnings
 
 
@@ -400,6 +520,7 @@ def article_field_changes(
         locales,
         allow_clear=allow_clear,
         enabled=authors_enabled,
+        default_locale=config.platform.default_locale,
     )
     changes.extend(author_changes)
     # PDF is opt-in via per-article checkbox; never auto-enabled from defaults.
@@ -578,7 +699,7 @@ def _add_requests(
         for c in enabled
         if c.field.split(".")[0]
         in {"title", "abstract", "keywords", "doi", "udk", "art_type", "citations", "funding"}
-        or c.field == "authors.create"
+        or c.field in {"authors.create", "authors.delete"}
     ]
     if meta_fields:
         plan.planned_requests.append(
@@ -595,7 +716,8 @@ def _add_requests(
     author_fields = [
         c.field
         for c in enabled
-        if c.field.startswith("authors.") and c.field != "authors.create"
+        if c.field.startswith("authors.")
+        and c.field not in {"authors.create", "authors.delete"}
     ]
     if author_fields:
         plan.planned_requests.append(

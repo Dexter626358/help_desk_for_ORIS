@@ -287,7 +287,12 @@ def _fill_metadata(
         article.funding.values["en_US"] = fund_en
     article.doi = _parse_article_doi(soup, doi_prefix)
     authors = _parse_metadata_authors(soup)
-    if authors:
+    # После viewMetadata всегда заменяем TOC-заглушки (фамилии из issueToc):
+    # иначе план думает, что слотов авторов больше, чем есть authorId.
+    has_author_id_inputs = bool(
+        soup.find("input", attrs={"name": re.compile(r"^authors\[\d+]\[authorId]")})
+    )
+    if authors or has_author_id_inputs:
         article.authors = authors
 
 

@@ -1,25 +1,24 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import breadcrumbs, file_upload %}
+{% from "macros/ui.html" import breadcrumbs, file_upload, fiu_steps %}
 
-{% block title %}Обновление будущего выпуска — IPSAS{% endblock %}
+{% block title %}Будущий выпуск из XML — IPSAS{% endblock %}
 {% block topbar %}Работа с выпуском{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=1" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=3" />
 {% endblock %}
 
 {% block content %}
 {{ breadcrumbs([
   {'label': 'Сервисы', 'url': url_for('main.dashboard')},
-  {'label': 'Обновление будущего выпуска'}
+  {'label': 'Будущий выпуск из XML'}
 ]) }}
 
+{{ fiu_steps('upload') }}
+
 <div class="card">
-  <h1 class="page-title">Обновление будущего выпуска</h1>
+  <h1 class="page-title">Будущий выпуск из XML</h1>
   <p class="page-lead">
-    Загрузите ZIP редакции (XML журнала + PDF статей) и ссылку на
-    <span class="mono">editor/issueToc</span> будущего выпуска.
-    Сервис сопоставит статьи и подготовит обновление метаданных
-    на платформе или в песочнице.
+    Сопоставить XML с выпуском на платформе и обновить метаданные статей.
   </p>
 
   <div class="fiu-hint">
@@ -73,6 +72,7 @@
               data-loading-text="Читаю выпуск и сопоставляю…">
         Разобрать и сопоставить
       </button>
+      <p class="fiu-next-hint">Дальше: подтвердите пары статей</p>
     </div>
   </form>
 </div>

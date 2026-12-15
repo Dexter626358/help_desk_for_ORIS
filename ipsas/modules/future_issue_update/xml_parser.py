@@ -170,6 +170,12 @@ def _parse_article(
     doi = _text(el.find("./codes/doi"))
     udk = _text(el.find("./codes/udk"))
 
+    # Язык статьи: атрибут article → иначе эвристика в author_validation
+    if el.get("lang"):
+        language = _lang(el, config)
+    else:
+        language = ""
+
     return Article(
         xml_index=xml_index,
         sequence=sequence,
@@ -185,6 +191,7 @@ def _parse_article(
         udk=udk,
         art_type=_text(el.find("artType")),
         section=section,
+        language=language,
         date_received=_text(el.find("./dates/dateReceived")),
         date_accepted=_text(el.find("./dates/dateAccepted")),
         citations="\n".join(refs_by_locale.get("en_US") or []),

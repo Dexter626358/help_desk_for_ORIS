@@ -1,18 +1,20 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import breadcrumbs %}
+{% from "macros/ui.html" import breadcrumbs, fiu_steps %}
 
-{% block title %}Сопоставление будущего выпуска — IPSAS{% endblock %}
+{% block title %}Сопоставление — будущий выпуск из XML — IPSAS{% endblock %}
 {% block topbar %}Работа с выпуском{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=1" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=3" />
 {% endblock %}
 
 {% block content %}
 {{ breadcrumbs([
   {'label': 'Сервисы', 'url': url_for('main.dashboard')},
-  {'label': 'Обновление будущего выпуска', 'url': url_for('future_issue_update.upload_page')},
+  {'label': 'Будущий выпуск из XML', 'url': url_for('future_issue_update.upload_page')},
   {'label': 'Сопоставление'}
 ]) }}
+
+{{ fiu_steps('review') }}
 
 {% set mfest = manifest %}
 {% set issue = job.platform_issue %}
@@ -31,22 +33,33 @@
     {% if stats.definite_pending %}
     <form method="post" action="{{ url_for('future_issue_update.confirm_definite', session_id=session_id) }}">
       {{ csrf_field() }}
-      <button type="submit" class="btn btn-secondary">Подтвердить однозначные ({{ stats.definite_pending }})</button>
+      <button type="submit" class="btn btn-secondary">Подтвердить все однозначные ({{ stats.definite_pending }})</button>
     </form>
     {% endif %}
     {% if stats.confirmed and (stats.xml - stats.confirmed - stats.excluded) %}
     <form method="post" action="{{ url_for('future_issue_update.exclude_unconfirmed', session_id=session_id) }}">
       {{ csrf_field() }}
-      <button type="submit" class="btn btn-secondary">Исключить остальные</button>
+      <button type="submit" class="btn btn-secondary">Исключить неподтверждённые</button>
     </form>
     {% endif %}
     {% if can_preview %}
-    <a class="btn btn-primary" href="{{ url_for('future_issue_update.dry_run_page', session_id=session_id) }}">Предпросмотр изменений</a>
+    <a class="btn btn-primary" href="{{ url_for('future_issue_update.dry_run_page', session_id=session_id) }}">Далее: предпросмотр плана</a>
     {% else %}
-    <span class="btn btn-secondary is-disabled" aria-disabled="true">Предпросмотр изменений</span>
+    <div>
+      <span class="btn btn-secondary is-disabled" aria-disabled="true">Далее: предпросмотр плана</span>
+      <p class="fiu-cta-disabled-hint">
+        Сначала закройте позиции в «Требуют внимания»
+        {% if stats.blocking %}(осталось {{ stats.blocking }}){% elif stats.attention %}(осталось {{ stats.attention }}){% endif %}.
+      </p>
+    </div>
     {% endif %}
   </div>
 </div>
+
+<p class="fiu-flow-hint">
+  1) Подтвердите или исключите пары → 2) предпросмотр → 3) отправка на платформу.
+  PDF уйдёт только у подтверждённых статей.
+</p>
 
 <section class="fiu-stats" aria-label="Сводка">
   <div class="fiu-stat"><b>{{ stats.xml }}</b><span>В XML</span></div>
@@ -61,7 +74,7 @@
   <button type="button" class="fiu-filter is-active" data-filter="attention">Требуют внимания</button>
   <button type="button" class="fiu-filter" data-filter="confirmed">Подтверждённые</button>
   <button type="button" class="fiu-filter" data-filter="excluded">Исключённые</button>
-  <button type="button" class="fiu-filter" data-filter="proposed">Ожидают</button>
+  <button type="button" class="fiu-filter" data-filter="proposed">К подтверждению</button>
 </nav>
 <p class="fiu-empty-filter" hidden>В этом фильтре нет статей.</p>
 
@@ -113,8 +126,7 @@
       </div>
       <div class="fiu-status">
         <span class="fiu-badge">{{ row.decision_label }}</span>
-        <span class="fiu-algo">{{ row.status_label }}</span>
-        <strong class="fiu-score">{{ row.score_pct }}%</strong>
+        <span class="fiu-algo" title="Оценка алгоритма сопоставления">{{ row.status_label }} · {{ row.score_pct }}%</span>
       </div>
     </div>
 
@@ -172,7 +184,7 @@
       <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">
         {{ csrf_field() }}
         <input type="hidden" name="xml_index" value="{{ m.xml_index }}" />
-        <button class="btn btn-secondary" name="action" value="exclude" type="submit">Исключить</button>
+        <button class="btn btn-secondary" name="action" value="exclude" type="submit">Исключить из обновления</button>
       </form>
       {% else %}
       <form method="post" action="{{ url_for('future_issue_update.decision', session_id=session_id) }}">

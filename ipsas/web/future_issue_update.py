@@ -13,7 +13,12 @@ from ipsas.common.zip_safe import UnsafeZipError
 from ipsas.config.settings import get_settings
 from ipsas.jobs.executor import JobQueueFullError, submit_background
 from ipsas.modules.eng_metadata.platform_auth import PlatformAuthError
-from ipsas.modules.future_issue_update.present import ACTION_LABELS, abstract_preview
+from ipsas.modules.future_issue_update.present import (
+    ACTION_LABELS,
+    abstract_preview,
+    plan_group_pills,
+    plan_table_changes,
+)
 from ipsas.modules.future_issue_update.progress import save_progress
 from ipsas.modules.future_issue_update.session import get_session_dir, is_safe_session_id
 from ipsas.modules.future_issue_update import service as core
@@ -255,6 +260,8 @@ def dry_run_page(session_id: str):
     return render_template(
         "future_issue_update_dry_run.html",
         action_labels=ACTION_LABELS,
+        plan_group_pills=plan_group_pills,
+        plan_table_changes=plan_table_changes,
         platform_apply_enabled=settings.platform_apply_enabled,
         ok=request.args.get("ok"),
         error=request.args.get("error"),

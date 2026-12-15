@@ -168,3 +168,25 @@
   } -%}
   <svg class="icon icon-{{ name }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ paths.get(name, '')|safe }}</svg>
 {%- endmacro %}
+
+{% macro fiu_steps(current) -%}
+  {# current: upload | review | dry_run | progress #}
+  {% set steps = [
+    ('upload', '1. Загрузка'),
+    ('review', '2. Сопоставление'),
+    ('dry_run', '3. Предпросмотр'),
+    ('progress', '4. Отправка'),
+  ] %}
+  {% set order = {'upload': 0, 'review': 1, 'dry_run': 2, 'progress': 3} %}
+  {% set cur = order.get(current, 0) %}
+  <nav class="fiu-steps" aria-label="Шаги сервиса">
+    <ol class="fiu-steps-list">
+      {% for key, label in steps %}
+      {% set i = loop.index0 %}
+      <li class="fiu-step{% if i < cur %} is-done{% elif i == cur %} is-current{% endif %}">
+        <span class="fiu-step-label">{{ label }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </nav>
+{%- endmacro %}

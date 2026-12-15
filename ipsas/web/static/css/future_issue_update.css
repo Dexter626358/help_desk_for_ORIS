@@ -5,6 +5,65 @@
   background: color-mix(in srgb, var(--color-accent, #2f6fed) 8%, transparent);
 }
 
+.fiu-steps {
+  margin: 0 0 1rem;
+}
+
+.fiu-steps-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fiu-step {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border, #d7dde5);
+  background: var(--color-surface, #fff);
+  color: var(--color-muted, #5b6472);
+  font-size: 0.85rem;
+}
+
+.fiu-step.is-done {
+  border-color: #b7dfc6;
+  background: #e5f6ec;
+  color: #1f6b3a;
+}
+
+.fiu-step.is-current {
+  border-color: var(--color-accent, #2f6fed);
+  background: color-mix(in srgb, var(--color-accent, #2f6fed) 10%, #fff);
+  color: var(--color-accent, #2f6fed);
+  font-weight: 600;
+}
+
+.fiu-next-hint {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted, #5b6472);
+  font-size: 0.9rem;
+}
+
+.fiu-flow-hint {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  background: #f4f7fb;
+  color: #3d4654;
+  font-size: 0.92rem;
+}
+
+.fiu-cta-disabled-hint {
+  margin: 0;
+  max-width: 16rem;
+  color: #a15c00;
+  font-size: 0.85rem;
+}
+
 .fiu-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -245,6 +304,27 @@
 
 .fiu-plan-warnings {
   color: #a15c00;
+}
+
+.fiu-plan-pills {
+  margin: 0.5rem 0 0.85rem;
+}
+
+.fiu-row-keep td {
+  color: #5b6570;
+}
+
+.fiu-row-keep .mono {
+  opacity: 0.9;
+}
+
+.fiu-tech-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.fiu-tech-details .fiu-requests {
+  margin-top: 0.75rem;
 }
 
 .fiu-requests {

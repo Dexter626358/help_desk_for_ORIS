@@ -6,7 +6,17 @@ from dataclasses import dataclass
 
 from ipsas.modules.future_issue_update.config import load_config
 from ipsas.modules.future_issue_update.matching import rank_candidates
-from ipsas.modules.future_issue_update.models import Article, Decision, FeatureResult, Issue, MatchCandidate, MatchStatus
+from ipsas.modules.future_issue_update.models import (
+    Article,
+    ArticlePlan,
+    ChangeAction,
+    Decision,
+    FeatureResult,
+    FieldChange,
+    Issue,
+    MatchCandidate,
+    MatchStatus,
+)
 from ipsas.modules.future_issue_update.normalize import strip_html
 
 STATUS_LABELS = {
@@ -22,6 +32,17 @@ ACTION_LABELS = {
     "skip_missing_in_xml": "Пропустить: в XML пусто",
     "clear_if_allowed": "Очистить",
 }
+
+# Группы полей на предпросмотре dry-run (порядок = отображение).
+PLAN_FIELD_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("title", "Название", ("title.",)),
+    ("abstract", "Аннотация", ("abstract.",)),
+    ("keywords", "Ключевые слова", ("keywords.",)),
+    ("citations", "Списки литературы", ("citations", "citations.")),
+    ("funding", "Финансирование", ("funding.",)),
+    ("authors", "Авторы", ("authors.", "authors")),
+    ("other", "Прочее", ()),  # pages, doi, udk, dates…
+)
 
 DECISION_LABELS = {
     "auto": "Предложено системой",
@@ -123,6 +144,91 @@ def _authors_line(article: Article | None, limit: int | None = None) -> str:
     if limit is not None and len(names) > limit:
         return ", ".join(names[:limit]) + "…"
     return ", ".join(names)
+
+
+def _field_group_id(field: str) -> str:
+    for group_id, _label, prefixes in PLAN_FIELD_GROUPS:
+        if group_id == "other":
+            continue
+        for prefix in prefixes:
+            if field == prefix.rstrip(".") or field.startswith(prefix):
+                return group_id
+    return "other"
+
+
+@dataclass
+class PlanGroupPill:
+    group_id: str
+    label: str
+    kind: str  # ok | warn | neutral
+    text: str
+
+
+def plan_group_pills(plan: ArticlePlan) -> list[PlanGroupPill]:
+    """Краткие статусы групп полей для карточки предпросмотра."""
+    by_group: dict[str, list[FieldChange]] = {gid: [] for gid, _l, _p in PLAN_FIELD_GROUPS}
+    for ch in plan.changes:
+        by_group.setdefault(_field_group_id(ch.field), []).append(ch)
+
+    pills: list[PlanGroupPill] = []
+    for group_id, label, _prefixes in PLAN_FIELD_GROUPS:
+        items = by_group.get(group_id) or []
+        if not items:
+            continue
+        updating = [
+            c
+            for c in items
+            if c.enabled
+            and c.action == ChangeAction.UPDATE
+            and not c.field.endswith(".platformAuthorId")
+        ]
+        if updating:
+            pills.append(
+                PlanGroupPill(
+                    group_id=group_id,
+                    label=label,
+                    kind="warn",
+                    text=f"{label} · обновить ({len(updating)})",
+                )
+            )
+        else:
+            pills.append(
+                PlanGroupPill(
+                    group_id=group_id,
+                    label=label,
+                    kind="ok",
+                    text=f"{label} · совпадает",
+                )
+            )
+    return pills
+
+
+def plan_table_changes(plan: ArticlePlan) -> list[FieldChange]:
+    """Строки таблицы dry-run: обновления + совпадающие мета-поля (чтобы были видны)."""
+    meta_keep_prefixes = ("title.", "abstract.", "keywords.", "citations", "funding.")
+    out: list[FieldChange] = []
+    seen: set[str] = set()
+    for ch in plan.changes:
+        if ch.field.endswith(".platformAuthorId"):
+            continue
+        show_update = ch.enabled and ch.action == ChangeAction.UPDATE
+        show_keep = ch.action == ChangeAction.KEEP and any(
+            ch.field == p.rstrip(".") or ch.field.startswith(p)
+            for p in meta_keep_prefixes
+        )
+        if not (show_update or show_keep):
+            continue
+        if ch.field in seen:
+            continue
+        seen.add(ch.field)
+        out.append(ch)
+    # Стабильный порядок: сначала мета-группы, потом авторы/прочее
+    order = {gid: i for i, (gid, _l, _p) in enumerate(PLAN_FIELD_GROUPS)}
+
+    def _sort_key(ch: FieldChange) -> tuple[int, str]:
+        return (order.get(_field_group_id(ch.field), 99), ch.field)
+
+    return sorted(out, key=_sort_key)
 
 
 def abstract_preview(article: Article | None, *, limit: int = 220) -> dict[str, str]:

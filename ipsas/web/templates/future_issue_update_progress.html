@@ -1,19 +1,21 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import breadcrumbs, process_status %}
+{% from "macros/ui.html" import breadcrumbs, process_status, fiu_steps %}
 
-{% block title %}Отправка обновления выпуска — IPSAS{% endblock %}
+{% block title %}Отправка — будущий выпуск из XML — IPSAS{% endblock %}
 {% block topbar %}Работа с выпуском{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=2" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=3" />
 {% endblock %}
 
 {% block content %}
 {{ breadcrumbs([
   {'label': 'Сервисы', 'url': url_for('main.dashboard')},
-  {'label': 'Обновление будущего выпуска', 'url': url_for('future_issue_update.upload_page')},
+  {'label': 'Будущий выпуск из XML', 'url': url_for('future_issue_update.upload_page')},
   {'label': 'Предпросмотр', 'url': url_for('future_issue_update.dry_run_page', session_id=session_id)},
   {'label': 'Отправка'}
 ]) }}
+
+{{ fiu_steps('progress') }}
 
 {{ process_status('Обновление на платформе', [
   {'label': 'Авторизация', 'state': 'is-current'},
@@ -44,9 +46,18 @@
     </div>
   </div>
   <div id="elapsed" class="muted"></div>
-  <div class="btn-row">
-    <a class="btn btn-secondary" href="{{ url_for('future_issue_update.dry_run_page', session_id=session_id) }}">К предпросмотру</a>
+  <div class="btn-row" id="fiu-progress-nav">
+    <span class="btn btn-secondary is-disabled" aria-disabled="true" id="fiu-nav-busy">Идёт отправка…</span>
+    <a class="btn btn-primary"
+       id="fiu-nav-back"
+       hidden
+       href="{{ url_for('future_issue_update.dry_run_page', session_id=session_id) }}">
+      Вернуться к предпросмотру
+    </a>
   </div>
+  <p class="fiu-next-hint" id="fiu-nav-error-hint" hidden>
+    Можно исправить план и повторить отправку с предпросмотра.
+  </p>
 </div>
 {% endblock %}
 
@@ -61,6 +72,15 @@
   const messageEl = document.getElementById("fiu-progress-message");
   const elapsedEl = document.getElementById("elapsed");
   const statusBox = document.getElementById("status");
+  const navBusy = document.getElementById("fiu-nav-busy");
+  const navBack = document.getElementById("fiu-nav-back");
+  const navHint = document.getElementById("fiu-nav-error-hint");
+
+  function showErrorNav() {
+    if (navBusy) navBusy.hidden = true;
+    if (navBack) navBack.hidden = false;
+    if (navHint) navHint.hidden = false;
+  }
 
   function setStep(stage) {
     const items = document.querySelectorAll(".process-list li");
@@ -106,6 +126,7 @@
       if (data.status === "not_found") {
         statusBox.className = "alert alert-error";
         statusBox.innerHTML = '<div class="alert-ico" aria-hidden="true">✕</div><div class="alert-body"><p class="alert-text">Прогресс не найден. Вернитесь к предпросмотру.</p></div>';
+        showErrorNav();
         return;
       }
       render(data);
@@ -120,6 +141,7 @@
           (data.error || data.message || "Неизвестная ошибка") +
           '</p></div>';
         if (elapsedEl) elapsedEl.textContent = "";
+        showErrorNav();
         return;
       }
     } catch (e) {

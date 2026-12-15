@@ -1,19 +1,21 @@
 {% extends "base.html" %}
-{% from "macros/ui.html" import breadcrumbs %}
+{% from "macros/ui.html" import breadcrumbs, fiu_steps %}
 
-{% block title %}Предпросмотр обновления выпуска — IPSAS{% endblock %}
+{% block title %}Предпросмотр — будущий выпуск из XML — IPSAS{% endblock %}
 {% block topbar %}Работа с выпуском{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=1" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/future_issue_update.css') }}?v=3" />
 {% endblock %}
 
 {% block content %}
 {{ breadcrumbs([
   {'label': 'Сервисы', 'url': url_for('main.dashboard')},
-  {'label': 'Обновление будущего выпуска', 'url': url_for('future_issue_update.upload_page')},
+  {'label': 'Будущий выпуск из XML', 'url': url_for('future_issue_update.upload_page')},
   {'label': 'Сопоставление', 'url': url_for('future_issue_update.review_page', session_id=session_id)},
   {'label': 'Предпросмотр'}
 ]) }}
+
+{{ fiu_steps('dry_run') }}
 
 {% if ok %}
 <div class="alert alert-success">Обновление выполнено.</div>
@@ -26,6 +28,11 @@
   <h1 class="page-title">Предпросмотр изменений</h1>
   <p class="page-lead">{{ summary }}</p>
   <div class="fiu-toolbar-actions">
+    {% if ok or manifest.applied %}
+    <a class="btn btn-primary" href="{{ url_for('future_issue_update.upload_page') }}">Новый разбор</a>
+    <a class="btn btn-secondary" href="{{ url_for('future_issue_update.review_page', session_id=session_id) }}">К сопоставлению</a>
+    <span class="btn btn-secondary is-disabled" aria-disabled="true">Уже отправлено на платформу</span>
+    {% else %}
     <a class="btn btn-secondary" href="{{ url_for('future_issue_update.review_page', session_id=session_id) }}">К сопоставлению</a>
     {% if can_apply and platform_apply_enabled and not manifest.applied %}
     <form method="post"
@@ -37,17 +44,25 @@
               data-submit-btn
               data-loading-text="Запускаю отправку…"
               data-confirm="Отправить подтверждённые изменения на платформу?">
-        Обновить на платформе · {{ stats.will_update }}
+        Отправить на платформу ({{ stats.will_update }} статей)
       </button>
     </form>
     {% elif not platform_apply_enabled %}
-    <span class="btn btn-secondary is-disabled" aria-disabled="true">Запись выключена</span>
-    {% elif manifest.applied %}
-    <span class="btn btn-secondary is-disabled" aria-disabled="true">Уже обновлено</span>
+    <div>
+      <span class="btn btn-secondary is-disabled" aria-disabled="true">Отправить на платформу</span>
+      <p class="fiu-cta-disabled-hint">Запись выключена (PLATFORM_APPLY_ENABLED=0).</p>
+    </div>
     {% else %}
-    <span class="btn btn-secondary is-disabled" aria-disabled="true">Нечего обновлять</span>
+    <div>
+      <span class="btn btn-secondary is-disabled" aria-disabled="true">Отправить на платформу</span>
+      <p class="fiu-cta-disabled-hint">Нет подтверждённых статей для отправки.</p>
+    </div>
+    {% endif %}
     {% endif %}
   </div>
+  {% if can_apply and platform_apply_enabled and not manifest.applied and not ok %}
+  <p class="fiu-next-hint">Дальше: отправка на платформу. Не закрывайте вкладку, пока идёт прогресс.</p>
+  {% endif %}
 </div>
 
 {% if plan_warnings %}
@@ -63,6 +78,8 @@
 
 {% for plan in article_plans %}
   {% if plan.changes %}
+  {% set group_pills = plan_group_pills(plan) %}
+  {% set table_changes = plan_table_changes(plan) %}
   <section class="card fiu-plan-card">
     <h2>XML № {{ plan.xml_index }}{% if plan.platform_article_id %} → ID {{ plan.platform_article_id }}{% endif %}</h2>
     {% if plan.warnings %}
@@ -70,13 +87,20 @@
       {% for w in plan.warnings %}<li>{{ w }}</li>{% endfor %}
     </ul>
     {% endif %}
+    {% if group_pills %}
+    <ul class="fiu-pills fiu-plan-pills">
+      {% for pill in group_pills %}
+      <li class="fiu-pill {{ pill.kind }}">{{ pill.text }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
     <table class="fiu-table">
       <thead>
         <tr><th>Поле</th><th>Было</th><th>Станет</th><th>Действие</th></tr>
       </thead>
       <tbody>
-        {% for ch in plan.changes if ch.enabled and ch.action.value == 'update' %}
-        <tr>
+        {% for ch in table_changes %}
+        <tr class="{% if ch.action.value == 'keep' %}fiu-row-keep{% endif %}">
           <td>{{ ch.label }}</td>
           <td class="mono">{{ (ch.old or '—')[:240] }}</td>
           <td class="mono">{{ (ch.new or '—')[:240] }}</td>
@@ -93,16 +117,18 @@
 
 {% if planned_requests %}
 <section class="card">
-  <h2>Планируемые запросы</h2>
-  <ul class="fiu-requests">
-    {% for req in planned_requests %}
-    <li>
-      <span class="mono">{{ req.method }} {{ req.url_template }}</span>
-      · {{ req.purpose }}
-      {% if req.fields %} · поля: {{ req.fields | join(', ') }}{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
+  <details class="fiu-tech-details">
+    <summary>Технические запросы (отладка)</summary>
+    <ul class="fiu-requests">
+      {% for req in planned_requests %}
+      <li>
+        <span class="mono">{{ req.method }} {{ req.url_template }}</span>
+        · {{ req.purpose }}
+        {% if req.fields %} · поля: {{ req.fields | join(', ') }}{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
 </section>
 {% endif %}
 {% endblock %}
