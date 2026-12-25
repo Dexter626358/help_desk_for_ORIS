@@ -67,6 +67,7 @@ python run.py
 | Проверить сайт журнала | `/services/journal-site-check` | Файл `.data` / чек-лист БАЗА |
 
 Подробнее про будущий выпуск: [`docs/future_issue_update.md`](docs/future_issue_update.md).
+Архивация всех статей будущего выпуска: [`docs/archive_issue.md`](docs/archive_issue.md).
 
 В отчёте «Проверить сайт журнала» в подробном блоке показываются только пункты, которые ещё нужно настроить или проверить (выполненные скрыты). Документация БАЗА: [modulbaza](https://docs.rcsi.science/s/modulbaza).
 

@@ -32,6 +32,7 @@
 - WSGI: `ipsas.web.wsgi:app` (корневой [wsgi.py](wsgi.py) — совместимость)
 - Локально: `ipsas-web` / [run.py](run.py) (dev-сервер Flask; **не** для production)
 - CLI: `python -m ipsas.cli report …` / `python -m ipsas.cli validate …` (JATS для Метафоры)
+- CLI архивации будущего выпуска: `python archive_issue.py --issue-url …` (по умолчанию dry-run)
 
 ## Локальный запуск
 

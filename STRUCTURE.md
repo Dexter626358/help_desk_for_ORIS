@@ -44,7 +44,7 @@ Help_desk_for_ORIS/
 │   ├── nginx.example.conf      # reverse proxy (+ примеры TLS / Basic Auth)
 │   ├── ipsas.env.production.example  # шаблон .env для production
 │   ├── ipsas.service.example   # unit-файл systemd (альтернатива compose)
-│   ├── smoke-test.sh / .ps1    # 17 проверок живого инстанса
+│   ├── smoke-test.sh / .ps1    # проверки живого инстанса, включая /services/archive-issue
 │   └── IPSAS_VERSION           # версия, проставленная в образ
 ├── .specify/                   # Spec Kit: конституция, скрипты, шаблоны
 ├── .opencode/commands/         # команды /speckit.*
@@ -65,6 +65,7 @@ Help_desk_for_ORIS/
 │   └── web/                    # Flask: app, blueprints, templates, static
 ├── setup_sandbox_journal.py    # CLI базовой настройки журнала в песочнице
 ├── upload_issue_images.py      # CLI: рисунки выпуска → доп. файлы
+├── archive_issue.py            # CLI: архивация всех статей будущего выпуска
 ├── tests/
 └── temp/ / logs/ / data/       # runtime; в compose — именованные тома
 ```
