@@ -81,6 +81,7 @@ def create_app(*, testing: bool = False) -> Flask:
     from ipsas.web.sandbox_journal_setup import sandbox_journal_setup_bp
     from ipsas.web.metafora_jats import metafora_jats_bp
     from ipsas.web.future_issue_update import future_issue_update_bp
+    from ipsas.web.archive_issue import archive_issue_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(xml_validation_bp, url_prefix="/services")
@@ -101,6 +102,7 @@ def create_app(*, testing: bool = False) -> Flask:
     app.register_blueprint(article_duplicates_bp, url_prefix="/services")
     app.register_blueprint(sandbox_journal_setup_bp, url_prefix="/services")
     app.register_blueprint(future_issue_update_bp, url_prefix="/services")
+    app.register_blueprint(archive_issue_bp, url_prefix="/services")
 
     guard = RequestGuard(
         max_concurrent=settings.max_concurrent_jobs,

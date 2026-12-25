@@ -59,6 +59,7 @@ python run.py
 | CSV для загрузки PDF | `/services/issue-pdf-csv` | CSV к выпуску |
 | Рисунки → доп. файлы | `/services/issue-supp-images` | images.zip → доп. файлы статей (подписи ru/en) |
 | Будущий выпуск из XML | `/services/future-issue-update` | issueToc + ZIP (XML+PDF) → метаданные / PDF |
+| Архивация статей будущего выпуска | `/services/archive-issue` | issueToc → архив всех статей без письма |
 | Обновление ENG-метаданных | `/services/eng-metadata` | ZIP JSON+PDF → подготовка / apply |
 | Архивация «Новые» по отправителю | `/services/archive-by-sender` | URL журнала → архив без письма |
 | Настройка журнала в песочнице | `/services/sandbox-journal-setup` | URL ветки f23g45 → базовая настройка |
@@ -99,8 +100,16 @@ python -m ipsas.cli validate article.xml --json
 
 Коды выхода: `0` — все OK, `1` — ошибки Метафоры, `2` — файл/ZIP не разобрать.
 
-Архивация по отправителю, настройка песочницы и разделы журнала по умолчанию в режиме
-**только проверка** (dry-run); для записи снимите галочку на форме (CLI: `--apply`).
+Архивация по отправителю, архивация будущего выпуска, настройка песочницы и разделы журнала
+по умолчанию в режиме **только проверка** (dry-run); для записи снимите галочку на форме
+(CLI: `--apply`).
+
+CLI архивации будущего выпуска (подробнее [`docs/archive_issue.md`](docs/archive_issue.md)):
+
+```bash
+python archive_issue.py --issue-url https://journals.rcsi.science/0028-2421/editor/issueToc/27870
+python archive_issue.py --issue-url https://journals.rcsi.science/0028-2421/editor/issueToc/27870 --apply
+```
 
 CLI песочницы:
 

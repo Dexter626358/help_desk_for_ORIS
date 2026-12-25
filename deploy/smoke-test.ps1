@@ -72,6 +72,7 @@ Test-Route '/services/eng-metadata'
 Test-Route '/services/archive-by-sender'
 Test-Route '/services/issue-supp-images'
 Test-Route '/services/future-issue-update'
+Test-Route '/services/archive-issue'
 Test-Route '/services/sandbox-journal-setup'
 Test-Route '/services/xml-editor/'
 

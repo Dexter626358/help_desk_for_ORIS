@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "macros/ui.html" import breadcrumbs %}
+
+{% block title %}Архивация статей будущего выпуска — IPSAS{% endblock %}
+{% block topbar %}Архивация выпуска{% endblock %}
+
+{% block content %}
+{{ breadcrumbs([
+  {'label': 'Сервисы', 'url': url_for('main.dashboard')},
+  {'label': 'Архивация статей будущего выпуска'}
+]) }}
+
+<div class="card">
+  <h1 class="page-title">Архивация статей будущего выпуска</h1>
+  <p class="page-lead">
+    Укажите ссылку на содержание будущего выпуска. Сервис заархивирует
+    <strong>все</strong> статьи этого выпуска, независимо от отправителя.
+    Письмо не отправляется: на форме отклонения нажимается «Пропустить».
+  </p>
+
+  <form method="POST"
+        action="{{ url_for('archive_issue.process_archive') }}"
+        data-loading-form>
+    {{ csrf_field() }}
+
+    <div class="form-group">
+      <label for="issue_url">Ссылка на будущий выпуск</label>
+      <input type="text"
+             id="issue_url"
+             name="issue_url"
+             class="form-control"
+             required
+             placeholder="https://journals.rcsi.science/0028-2421/editor/issueToc/27870"
+             value="{{ request.form.issue_url or '' }}" />
+      <p class="form-hint">
+        Нужна редакторская страница содержания:
+        <code>…/JOURNAL/editor/issueToc/ID</code>.
+      </p>
+    </div>
+
+    <div class="form-group form-check">
+      <label class="form-check-label">
+        <input type="checkbox" name="dry_run" value="1" checked />
+        Только проверка (не архивировать)
+      </label>
+    </div>
+
+    <div class="form-group form-check">
+      <label class="form-check-label">
+        <input type="checkbox" name="verify" value="1" checked />
+        После архивации проверить, что статей нет в содержании выпуска
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit"
+              class="btn btn-primary"
+              data-confirm="Обработать все статьи этого выпуска на платформе?">
+        Запустить
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  document.querySelectorAll("[data-confirm]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      var msg = btn.getAttribute("data-confirm");
+      if (msg && !window.confirm(msg)) e.preventDefault();
+    });
+  });
+})();
+</script>
+{% endblock %}

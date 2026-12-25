@@ -145,6 +145,12 @@ Shim: `issue_metadata_parser.py`.
 
 `constants.py` (список ФИО по умолчанию), `parser.py`, `service.py`, `models.py`.
 
+### Архивация будущего выпуска — `archive_issue/`
+
+Ссылка `editor/issueToc` → все статьи содержания → `unsuitableSubmission` с кнопкой
+«Пропустить», без фильтра отправителя. Web: `/services/archive-issue`.
+CLI: `archive_issue.py`. Docs: `docs/archive_issue.md`.
+
 ### Рисунки выпуска — `issue_supp_images/`
 
 Сопоставление папок `{start}-{end}_images` из ZIP с интервалами страниц в issueToc,
@@ -239,6 +245,7 @@ Web: `/services/article-duplicates`.
 | `eng_metadata_review.py` | Сессия ENG-метаданных |
 | `future_issue_update.py` | Будущий выпуск: ZIP ↔ issueToc, apply |
 | `archive_by_sender.py` | Архивация «Новые» по отправителю |
+| `archive_issue.py` | Архивация всех статей будущего выпуска |
 | `journal_sections.py` | Разделы журнала из CSV |
 | `article_duplicates.py` | Поиск дублей XML ↔ очереди редактора |
 | `validate_metafora_jats.py` | JATS XML / ZIP выпуска для Метафоры |
@@ -253,7 +260,7 @@ Web: `/services/article-duplicates`.
 - `routes.py` — dashboard + заглушки «В разработке»  
 - Blueprints: `xml_validation`, `metafora_jats`, `xml_report`, `reference_*`, `pdf_matching`,
   `issue_pdf_csv`, `issue_metadata`, `journal_site_check`, `eng_metadata`, `archive_by_sender`,
-  `issue_supp_images`, `future_issue_update`, `journal_sections`, `article_duplicates`,
+  `issue_supp_images`, `future_issue_update`, `archive_issue`, `journal_sections`, `article_duplicates`,
   `sandbox_journal_setup`, `xml_editor`
 - Пакет `issue_metadata/` — `routes.py` + `inflight.py`  
 - Shim: `issue_metadata_tasks.py` → `ipsas.jobs.issue_metadata`  
@@ -278,6 +285,7 @@ Web: `/services/article-duplicates`.
 | Архивация по отправителю | `archive_by_sender` | `archive_by_sender` |
 | Рисунки → доп. файлы | (web `issue_supp_images`) | `issue_supp_images` |
 | Будущий выпуск из XML | `future_issue_update` | `future_issue_update` |
+| Архивация будущего выпуска | `archive_issue` | `archive_issue` |
 | JATS для Метафоры | (web `metafora_jats`) / `ipsas.cli validate` (XML или ZIP) | `metafora_jats` |
 | Настройка в песочнице | (web `sandbox_journal_setup`) | `sandbox_journal_setup` |
 | Разделы из CSV | `journal_sections` | `journal_sections` |
@@ -296,6 +304,7 @@ Web: `/services/article-duplicates`.
 | Сайт журнала | `test_journal_site_*.py` |
 | ENG-метаданные | `test_eng_metadata.py` |
 | Архивация «Новые» | `test_archive_by_sender.py` |
+| Архивация будущего выпуска | `test_archive_issue.py` |
 | Рисунки выпуска | `test_issue_supp_images.py` |
 | Будущий выпуск из XML | `test_future_issue_update.py` |
 | JATS Метафора | `test_metafora_jats.py`, `test_metafora_jats_ui.py` |

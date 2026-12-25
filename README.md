@@ -15,6 +15,7 @@
 - Проверка настроек сайта журнала по `.data` (чек-лист БАЗА: [docs.rcsi.science/s/modulbaza](https://docs.rcsi.science/s/modulbaza))
 - Обновление ENG-метаданных статей (локальный разбор ZIP; запись на Платформу — опционально)
 - Архивация ошибочно загруженных рукописей из «Новые» по отправителю
+- Архивация всех статей будущего выпуска по ссылке issueToc (без письма)
 - Загрузка рисунков выпуска в доп. файлы статей (images.zip)
 - Обновление будущего выпуска из ZIP редакции (XML + PDF → метаданные и опционально гранки)
 - Базовая настройка журнала в песочнице (f23g45: языки, раздел, плагины, setup 3–5)
@@ -156,6 +157,7 @@ Railway: сборка через Dockerfile (`railway.json`).
 | [docs/journal_sections.md](docs/journal_sections.md) | Разделы журнала из CSV / сортировка (песочница и платформа) |
 | [docs/article_duplicates.md](docs/article_duplicates.md) | Поиск дублей: XML или URL выпуска ↔ активные очереди (без Архива) |
 | [docs/future_issue_update.md](docs/future_issue_update.md) | Будущий выпуск из XML/ZIP: сопоставление, ревью, запись метаданных/PDF |
+| [docs/archive_issue.md](docs/archive_issue.md) | Архивация всех статей будущего выпуска по issueToc |
 | [docs/xml_validator_metadata_checks.md](docs/xml_validator_metadata_checks.md) | Смысловые проверки валидатора XML (не XSD) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Production: схема развёртывания, env, Docker Compose, Nginx, systemd |
 | [deploy/SERVER_DEPLOY.md](deploy/SERVER_DEPLOY.md) | **Пошаговое развёртывание на сервере с нуля** (Docker Compose + nginx) |
