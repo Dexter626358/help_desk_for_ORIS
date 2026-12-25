@@ -428,6 +428,38 @@ def test_refs_mismatch_row_highlighted_in_html(tmp_path: Path):
     assert "xr-refs-flag" in html
 
 
+def test_multiple_refinfo_in_one_reference_counted_by_lang(tmp_path: Path):
+    """В одном <reference> несколько <refInfo> (UNK + ENG) — оба языка учитываются."""
+    xml_path = tmp_path / "bilingual_refs.xml"
+    words = "слово " * 80
+    eng_words = "word " * 80
+    xml_path.write_text(
+        SAMPLE_JOURNAL_XML.format(words=words, eng_words=eng_words).replace(
+            '<reference><refInfo lang="UNK"><text>Universal ref</text></refInfo></reference>',
+            "<reference>"
+            '<refInfo lang="UNK">'
+            "<text>Веселовский Б.Б. История земства за сорок лет. "
+            "Т. 3; Т. 4. СПб., 1911.</text>"
+            "</refInfo>"
+            '<refInfo lang="ENG">'
+            "<text>Veselovsky B.B. A Forty-Year History of the Zemstvo. "
+            "Vol. 3; Vol. 4. Saint-Petersburg, 1911. (In Russ.)</text>"
+            "</refInfo>"
+            "</reference>",
+        ),
+        encoding="utf-8",
+    )
+    report = analyze_journal_xml(xml_path)
+    ok_article = report["articles"][0]
+    assert ok_article["references_rus"] == 1
+    assert ok_article["references_eng"] == 2  # отдельный ENG + перевод из пары
+    assert ok_article["references_unk"] == 1
+    unk_prev = next(p for p in ok_article["references_preview"] if p["lang"] == "UNK")
+    assert "Веселовский" in unk_prev["first"]
+    eng_prev = next(p for p in ok_article["references_preview"] if p["lang"] == "ENG")
+    assert "In Russ." in eng_prev["last"] or "In Russ." in eng_prev["first"]
+
+
 def test_generate_xml_html_report_missing_input_raises(tmp_path: Path):
     with pytest.raises(FileNotFoundError):
         generate_xml_html_report(tmp_path / "missing.xml", tmp_path / "out.html")

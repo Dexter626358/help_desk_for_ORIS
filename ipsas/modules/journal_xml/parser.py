@@ -318,29 +318,43 @@ def get_articles_info(
                 for ref_elem in _find_children(references, "reference"):
                     # Текст напрямую в <reference> (часто дубль + нумерация)
                     direct_text = " ".join((ref_elem.text or "").split()).strip()
+                    # В одном <reference> может быть несколько <refInfo>
+                    # (типично UNK/RUS + ENG с пометкой "In Russ.").
+                    ref_infos = _find_children(ref_elem, "refInfo")
 
-                    ref_info = _find_child(ref_elem, "refInfo")
-                    text_elem = _find_child(ref_info, "text") if ref_info is not None else None
-                    inner_text = _element_text(text_elem)
+                    entries: List[tuple[str, str]] = []
+                    if ref_infos:
+                        for ref_info in ref_infos:
+                            text_elem = _find_child(ref_info, "text")
+                            inner_text = _element_text(text_elem)
+                            if not inner_text:
+                                continue
+                            lang = _norm_lang(ref_info.get("lang", ""))
+                            entries.append((lang, inner_text))
+                    elif direct_text:
+                        entries.append(("UNK", direct_text))
 
-                    if direct_text and inner_text:
+                    if not entries:
+                        continue
+
+                    if direct_text and ref_infos and any(t for _, t in entries):
                         duplicate_text_count += 1
 
-                    # Нумерация может быть во внешнем тексте или внутри refInfo/text
-                    for candidate in (direct_text, inner_text):
+                    # Нумерация — один раз на <reference>, даже если refInfo несколько
+                    numbered_here = False
+                    for candidate in (direct_text, *(t for _, t in entries)):
                         if candidate and re.match(r"^\s*\d+[.)]\s*", candidate):
-                            numbered_count += 1
+                            numbered_here = True
                             break
+                    if numbered_here:
+                        numbered_count += 1
 
-                    lang = _norm_lang(ref_info.get("lang", "") if ref_info is not None else "")
-                    ref_text = inner_text or direct_text
-                    if not ref_text:
-                        continue
-                    if lang not in refs_data:
-                        refs_data[lang] = []
-                        refs_count[lang] = 0
-                    refs_data[lang].append(ref_text)
-                    refs_count[lang] += 1
+                    for lang, ref_text in entries:
+                        if lang not in refs_data:
+                            refs_data[lang] = []
+                            refs_count[lang] = 0
+                        refs_data[lang].append(ref_text)
+                        refs_count[lang] += 1
 
                 article_data["references"] = refs_data
                 article_data["references_count"] = refs_count
